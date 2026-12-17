@@ -63,7 +63,53 @@ body[data-theme="light"] .theme-toggle{background:#edf3fa;color:#26364b;border-c
 .payment-summary .card{min-width:0}
 .payment-form-note{width:100%;color:var(--muted);font-size:12px}
 
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+    /* MELT THEME TRANSITION */
+.theme-melt {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    pointer-events: none;
+    clip-path: inset(0 0 100% 0 round 0 0 50% 50%);
+    will-change: clip-path;
+}
+
+.theme-melt.light {
+    background: radial-gradient(ellipse at 75% -10%, #e4edfa 0, transparent 38%), #f3f6fb;
+}
+
+.theme-melt.dark {
+    background: radial-gradient(ellipse at 75% -10%, #17294a 0, transparent 38%), #080d18;
+}
+
+.theme-melt.animate {
+    animation: meltDown 950ms cubic-bezier(.65,0,.25,1) forwards;
+}
+
+@keyframes meltDown {
+    0% {
+        clip-path: inset(0 0 100% 0 round 0 0 50% 50%);
+    }
+    35% {
+        clip-path: inset(0 0 65% 0 round 0 0 45% 45%);
+    }
+    65% {
+        clip-path: inset(0 0 25% 0 round 0 0 35% 35%);
+    }
+    85% {
+        clip-path: inset(0 0 5% 0 round 0 0 15% 15%);
+    }
+    100% {
+        clip-path: inset(0 0 0 0 round 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-melt.animate {
+        animation-duration: 1ms;
+    }
+}
 </style>
 </head>
 
@@ -307,10 +353,34 @@ function applyTheme(theme){
     const btn = document.getElementById("themeToggle");
     if (btn) btn.textContent = theme === "dark" ? "☀️ Light mode" : "🌙 Dark mode";
 }
-function toggleTheme(){
-    const next = document.body.getAttribute("data-theme") === "light" ? "dark" : "light";
-    localStorage.setItem("buildwise-theme", next);
-    applyTheme(next);
+let themeChanging = false;
+
+function toggleTheme() {
+    if (themeChanging) return;
+
+    themeChanging = true;
+
+    const current = document.body.getAttribute("data-theme") || "dark";
+    const next = current === "light" ? "dark" : "light";
+
+    const melt = document.createElement("div");
+    melt.className = `theme-melt ${next}`;
+
+    document.body.appendChild(melt);
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            melt.classList.add("animate");
+        });
+    });
+
+    melt.addEventListener("animationend", () => {
+        localStorage.setItem("buildwise-theme", next);
+        applyTheme(next);
+
+        melt.remove();
+        themeChanging = false;
+    }, { once: true });
 }
 
 // ==========================================
